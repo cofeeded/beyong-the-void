@@ -1,0 +1,71 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+group = 'com.beyondthevoid'
+version = '1.0.20'
+
+base {
+    archivesName = 'beyondthevoid'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            mods {
+                beyondthevoid {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {}
+        server { args '--nogui' }
+    }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.20'
+    // Compile against Infiniverse API; users install its JAR separately in mods/.
+    compileOnly files('libs/infiniverse-1.20.1-1.0.0.5.jar')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [minecraft_version: '1.20.1', forge_version: '47.4.20',
+                             mod_id: 'beyondthevoid', mod_name: 'BeyondTheVoid',
+                             mod_version: project.version, mod_authors: 'BeyondTheVoid',
+                             mod_description: 'Procedurally generated realities with coherent architectural identities, detailed geometry and distant landmarks.']
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title': 'beyondthevoid',
+            'Specification-Vendor': 'BeyondTheVoid',
+            'Specification-Version': '1',
+            'Implementation-Title': project.name,
+            'Implementation-Version': project.jar.archiveVersion
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
